@@ -1,0 +1,35 @@
+[
+ {
+  "docstatus": 0,
+  "doctype": "Client Script",
+  "dt": "Library Member",
+  "enabled": 1,
+  "modified": "2026-06-27 11:25:09.678966",
+  "module": "Library Management",
+  "name": "Book Button",
+  "script": "frappe.ui.form.on(\"Library Member\", {\n    refresh: function(frm) {\n        if (!frm.is_new()) {\n            frm.add_custom_button(\"Select Book\", function() {\n                // Store selected member temporarily\n                sessionStorage.setItem(\"selected_library_member\", frm.doc.name);\n\n                // Go to Library Book list\n                frappe.set_route(\"List\", \"Library Book\");\n            });\n        }\n    }\n});",
+  "view": "Form"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Client Script",
+  "dt": "Library Book",
+  "enabled": 1,
+  "modified": "2026-06-27 11:29:12.970535",
+  "module": "Library Management",
+  "name": "Book Issue Button",
+  "script": "frappe.ui.form.on(\"Library Book\", {\n    refresh: function(frm) {\n        if (!frm.is_new()) {\n            frm.add_custom_button(\"Issue This Book\", function() {\n                let member = sessionStorage.getItem(\"selected_library_member\");\n\n                if (!member) {\n                    frappe.msgprint(\"Please select a Library Member first.\");\n                    return;\n                }\n\n                frappe.route_options = {\n                    member: member,\n                    book: frm.doc.name,\n                    issue_date: frappe.datetime.get_today(),\n                    status: \"Issued\"\n                };\n\n                frappe.new_doc(\"Book Issue\");\n            });\n        }\n    }\n});",
+  "view": "Form"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Client Script",
+  "dt": "Book Issue",
+  "enabled": 1,
+  "modified": "2026-06-28 11:22:46.051522",
+  "module": "Library Management",
+  "name": "Book Availability",
+  "script": "frappe.ui.form.on(\"Book Issue\", {\n    setup: function(frm) {\n        frm.set_query(\"book\", function() {\n            return {\n                filters: {\n                    status: \"Available\"\n                }\n            };\n        });\n    },\n\n    refresh: function(frm) {\n        if (!frm.is_new() && frm.doc.status === \"Issued\") {\n            frm.add_custom_button(\"Return Book\", function() {\n                frappe.call({\n                    method: \"library_management.library_management.doctype.book_issue.book_issue.return_book\",\n                    args: {\n                        name: frm.doc.name\n                    },\n                    freeze: true,\n                    freeze_message: \"Returning Book...\",\n                    callback: function(r) {\n                        frappe.msgprint(\"Book returned successfully. Fine: \" + (r.message || 0));\n                        frm.reload_doc();\n                    }\n                });\n            });\n        }\n    }\n});",
+  "view": "Form"
+ }
+]
